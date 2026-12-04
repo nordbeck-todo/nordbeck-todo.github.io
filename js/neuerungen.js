@@ -5,6 +5,10 @@
 // was sie jetzt tun können, nicht was technisch geändert wurde.
 // Fassungen ohne sichtbare Änderung bekommen keinen Eintrag.
 export const NEUERUNGEN = [
+  { fassung: "1.0.35", datum: "04.12.2026", punkte: [
+    "Neues Logo: Das rote N trägt jetzt einen weißen Haken – daran erkennst du die To-Do-App, auch wenn später weitere Nordbeck-Apps dazukommen.",
+    "Damit das neue Symbol auch auf dem Home-Bildschirm erscheint, die App dort einmal löschen und über „Zum Home-Bildschirm“ neu hinzufügen. Du bleibst dabei angemeldet bzw. musst dich höchstens einmal neu anmelden.",
+  ] },
   { fassung: "1.0.34", datum: "04.12.2026", punkte: [
     "Überfällige Aufgaben und Projekte verschwinden nicht mehr aus dem Kalender: Ihr Balken läuft automatisch bis heute weiter – der Teil nach der Frist ist rot gestreift, in der Zeile steht, seit wie vielen Tagen sie überfällig sind.",
     "Oben im Kalender steht, wie viele Einträge überfällig sind. Erst wenn die Aufgabe erledigt bzw. das Projekt archiviert ist oder eine neue Frist bekommt, endet die Verlängerung.",

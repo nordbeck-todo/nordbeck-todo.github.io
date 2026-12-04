@@ -65,7 +65,7 @@ svg.i { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-widt
 /* Layout PC */
 .side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--side-w); background: var(--side); color: var(--side-text); padding: calc(14px + var(--safe-t)) 10px calc(10px + var(--safe-b));
   display: flex; flex-direction: column; z-index: 20; }
-.side .logo { padding: 6px 6px 2px; display: flex; justify-content: center; } .side .logo img { height: 52px; display: block; }
+.side .logo { padding: 6px 6px 2px; display: flex; justify-content: center; } .side .logo img { height: auto; max-height: 52px; max-width: 100%; display: block; }
 .side .search { display: flex; align-items: center; gap: 8px; background: #ffffff10; border-radius: 5px; padding: 8px 10px; margin: 14px 0 10px; color: var(--side-muted); }
 .side .search input { background: none; border: none; outline: none; color: #fff; flex: 1; min-width: 0; }
 .side .search input::placeholder { color: var(--side-muted); }
