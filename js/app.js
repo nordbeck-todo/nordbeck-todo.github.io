@@ -8,6 +8,14 @@ import * as st from "./store.js";
 import { NEUERUNGEN, fassungKleiner } from "./neuerungen.js";
 const { S } = st;
 
+/** Überfällig: Anzahl Tage seit der Frist (0 = nicht überfällig) */
+const overDays = (d) => { const n = daysUntil(d); return n !== null && n < 0 ? -n : 0; };
+const overTxt = (n) => `überfällig seit ${n} ${n === 1 ? "Tag" : "Tagen"}`;
+/** Projekt überfällig: nicht archiviert und Enddatum verstrichen */
+const projOver = (p) => (p && !p.archived && p.due_date ? overDays(p.due_date) : 0);
+/** Aufgabe überfällig: offen und Frist verstrichen */
+const taskOver = (t) => (t.status === "open" && t.due_date ? overDays(t.due_date) : 0);
+
 const $app = document.getElementById("app");
 const $modal = document.getElementById("modal-root");
 let shellReady = false;
@@ -478,7 +486,7 @@ function vDashboard() {
       const g = st.progress(l);
       return `<a class="prow" href="#/projekt/${p ? p.id : "allgemein"}"><div class="a"><span>${esc(p ? p.name : "Allgemein")}</span><span>${g.pct} %</span></div>
         <div class="bar"><div style="width:${g.pct}%"></div></div>
-        <div class="b"><span style="display:flex;gap:6px;align-items:center">${p ? (p.owner_id ? avatar(p.owner_id) : "") + (p.due_date ? ` bis ${fmtDate(p.due_date)}` : "") : "Aufgaben ohne Projekt"}</span><span>${g.done} von ${g.total} erledigt</span></div></a>`;
+        <div class="b"><span style="display:flex;gap:6px;align-items:center">${p ? (p.owner_id ? avatar(p.owner_id) : "") + (p.due_date ? (projOver(p) ? ` <span class="over">${overTxt(projOver(p))}</span>` : ` bis ${fmtDate(p.due_date)}`) : "") : "Aufgaben ohne Projekt"}</span><span>${g.done} von ${g.total} erledigt</span></div></a>`;
     }).join("") || `<div class="empty">${u ? "Keine Projekte in dieser Auswahl." : "Noch keine Projekte."}</div>`;
   const tasksT = me ? "Meine Aufgaben" : u ? `Aufgaben von ${nm}` : "Alle offenen Aufgaben";
   return {
@@ -540,12 +548,12 @@ function vTasks(pre) {
 function projectCard(p) {
   const l = st.tasksOfProject(p ? p.id : "allgemein"), g = st.progress(l);
   const open = l.filter((t) => t.status !== "done").length;
-  return `<a class="card pcard" href="#/projekt/${p ? p.id : "allgemein"}"><h3><span>${esc(p ? p.name : "Allgemein")}</span><span>${g.pct} %</span></h3>
+  return `<a class="card pcard${projOver(p) ? " pover" : ""}" href="#/projekt/${p ? p.id : "allgemein"}"><h3><span>${esc(p ? p.name : "Allgemein")}</span><span>${g.pct} %</span></h3>
     <div class="bar"><div style="width:${g.pct}%"></div></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px" class="muted">
       <span style="display:flex;gap:6px;align-items:center">${p ? (p.owner_id ? avatar(p.owner_id) + " " + esc(st.profile(p.owner_id)?.name || "") : "kein Verantwortlicher") : "Aufgaben ohne Projekt"}</span>
       <span>${open} offen · ${g.done}/${g.total}</span></div>
-    ${p?.due_date || p?.recurrence?.unit ? `<div class="muted" style="font-size:12px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${p.due_date ? `<span>${i("cal", "width:13px;height:13px;vertical-align:-2px")} bis ${fmtDate(p.due_date)}</span>` : ""}${p.recurrence?.unit ? `<span>${i("repeat", "width:13px;height:13px;vertical-align:-2px")} ${esc(recText(p.recurrence))}</span>` : ""}</div>` : ""}</a>`;
+    ${p?.due_date || p?.recurrence?.unit ? `<div class="muted" style="font-size:12px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${p.due_date ? (projOver(p) ? `<span class="over">${i("alert", "width:13px;height:13px;vertical-align:-2px")} ${overTxt(projOver(p))} (Ende ${fmtDate(p.due_date)})</span>` : `<span>${i("cal", "width:13px;height:13px;vertical-align:-2px")} bis ${fmtDate(p.due_date)}</span>`) : ""}${p.recurrence?.unit ? `<span>${i("repeat", "width:13px;height:13px;vertical-align:-2px")} ${esc(recText(p.recurrence))}</span>` : ""}</div>` : ""}</a>`;
 }
 /** Handy: Umschalter zwischen Projektliste und Kalender oben auf beiden Seiten */
 const projSwitch = (cur) => `<div class="seg mswitch">
@@ -591,7 +599,7 @@ function vProject(id) {
         <div><span class="muted">Erledigt:</span> ${g.done} von ${g.total}</div>
         ${p ? `<div style="display:flex;gap:6px;align-items:center"><span class="muted">Verantwortlich:</span> ${p.owner_id ? avatar(p.owner_id) + " " + esc(st.profile(p.owner_id)?.name || "") : "–"}</div>
         ${p.start_date ? `<div><span class="muted">Beginn:</span> ${fmtDate(p.start_date)}</div>` : ""}
-        <div><span class="muted">Enddatum:</span> ${p.due_date ? fmtDate(p.due_date) : "–"}</div>
+        <div><span class="muted">Enddatum:</span> ${p.due_date ? (projOver(p) ? `<span class="over">${fmtDate(p.due_date)} – ${overTxt(projOver(p))}</span>` : fmtDate(p.due_date)) : "–"}</div>
         ${p.recurrence?.unit ? `<div><span class="muted">Wiederholung:</span> ${esc(recText(p.recurrence))}</div>` : ""}
         ${nextP ? `<div><span class="muted">Nächste Runde:</span> <a href="#/projekt/${nextP.id}">${nextP.due_date ? "bis " + fmtDate(nextP.due_date) : "öffnen"}</a></div>` : ""}` : `<div class="muted">Aufgaben ohne Projekt</div>`}
       </div></div>${p?.description ? `<div class="desc">${esc(p.description)}</div>` : ""}</div>
@@ -817,6 +825,12 @@ function taskSpan(t) {
   const s = t.start_date || t.due_date, e = t.due_date || t.start_date;
   return s ? [s, e < s ? s : e] : null;
 }
+/** Wie taskSpan, aber überfällige Aufgaben laufen automatisch bis heute weiter */
+function taskSpanX(t) {
+  const sp = taskSpan(t);
+  return sp && taskOver(t) ? [sp[0], todayStr()] : sp;
+}
+const nextDay = (s) => dS(addD(dD(s), 1));
 function vCalendar() {
   const R = calRange();
   const mob = innerWidth <= 900;
@@ -834,6 +848,7 @@ function vCalendar() {
   if (calF.proj) tasks = tasks.filter((t) => (calF.proj === "allgemein" ? !t.project_id : t.project_id === calF.proj));
   if (!calF.done) tasks = tasks.filter((t) => t.status !== "done");
   const noDate = tasks.filter((t) => !taskSpan(t)).length;
+  let overCnt = 0;
   const inRange = ([s, e]) => !(e < R.start || s > R.end);
   // Balken-Position (abgeschnitten an den Rändern)
   const pos = ([s, e]) => {
@@ -842,17 +857,20 @@ function vCalendar() {
   };
   const groups = [...st.activeProjects(), null].filter((p) => !calF.proj || (p ? p.id === calF.proj : calF.proj === "allgemein")).map((p) => {
     const all = tasks.filter((t) => (p ? t.project_id === p.id : !t.project_id));
-    const rows = all.map((t) => [t, taskSpan(t)]).filter(([, sp]) => sp && inRange(sp))
+    const rows = all.map((t) => [t, taskSpanX(t)]).filter(([, sp]) => sp && inRange(sp))
       .sort((a, b) => (a[1][0] + a[1][1]).localeCompare(b[1][0] + b[1][1]) || a[0].priority - b[0].priority);
     // Projektbalken: Beginn/Enddatum des Projekts, sonst aus den Aufgaben abgeleitet
     let span = null;
     if (p) {
-      const sp = st.tasksOfProject(p.id).map(taskSpan).filter(Boolean);
+      const sp = st.tasksOfProject(p.id).map(taskSpanX).filter(Boolean);
       const s = p.start_date || (sp.length ? sp.map((x) => x[0]).sort()[0] : null) || p.due_date;
-      const e = p.due_date || (sp.length ? sp.map((x) => x[1]).sort().pop() : null) || s;
+      let e = p.due_date || (sp.length ? sp.map((x) => x[1]).sort().pop() : null) || s;
+      // Enddatum verstrichen: Projektbalken läuft bis heute weiter
+      if (projOver(p)) e = today;
       if (s) span = [s, e < s ? s : e];
     }
-    return { p, rows, span, show: rows.length || (span && inRange(span) && whoAll()) };
+    // Überfällige Projekte bleiben auch bei „Eigene“/Person sichtbar, wenn das Projekt zur Auswahl gehört
+    return { p, rows, span, show: rows.length || (span && inRange(span) && (whoAll() || (projOver(p) && whoProject(p)))) };
   }).filter((g) => g.show);
 
   // Kopf: Monate + Tage bzw. Kalenderwochen
@@ -873,17 +891,44 @@ function vCalendar() {
 
   const barCls = (t) => t.status === "done" ? "done" : t.status === "review" ? "rev" : t.due_date && t.due_date < today ? "over" : "";
   const rowsHtml = groups.map(({ p, rows, span }) => {
-    let h = `<div class="grow gproj"><a class="glbl" href="#/projekt/${p ? p.id : "allgemein"}">${i("folder", "width:15px;height:15px")}<span class="gt">${esc(p ? p.name : "Allgemein")}</span></a><div class="gtrack">`;
+    const po = projOver(p);
+    if (po) overCnt++;
+    let h = `<div class="grow gproj${po ? " gover" : ""}"><a class="glbl" href="#/projekt/${p ? p.id : "allgemein"}">${i(po ? "alert" : "folder", "width:15px;height:15px")}<span class="gt">${esc(p ? p.name : "Allgemein")}</span>${po ? `<span class="gotag" title="${esc(overTxt(po))}">+${po} T.</span>` : ""}</a><div class="gtrack">`;
     if (p && span && inRange(span)) {
-      const ps = pos(span), g = st.progress(st.tasksOfProject(p.id));
-      h += `<a class="gpbar${ps.cl ? " cl" : ""}${ps.cr ? " cr" : ""}" href="#/projekt/${p.id}" style="left:${ps.left}px;width:${ps.width}px" title="${esc(p.name)}: ${fmtDate(span[0])} – ${fmtDate(span[1])} · ${g.pct} % erledigt"><span style="width:${g.pct}%"></span></a>`;
+      const g = st.progress(st.tasksOfProject(p.id));
+      const tip = `${p.name}: ${fmtDate(span[0])} – ${po ? fmtDate(p.due_date) + " · " + overTxt(po) : fmtDate(span[1])} · ${g.pct} % erledigt`;
+      // Regulärer Teil bis zum Enddatum, danach rot gestreift bis heute
+      const main = po ? [span[0], p.due_date < span[0] ? span[0] : p.due_date] : span;
+      const ext = po && p.due_date >= span[0] ? [nextDay(p.due_date), today] : null;
+      if (inRange(main)) {
+        const ps = pos(main), xr = ext && inRange(ext);
+        h += `<a class="gpbar${ps.cl ? " cl" : ""}${ps.cr || xr ? " cr" : ""}${po && !ext ? " pover" : ""}" href="#/projekt/${p.id}" style="left:${ps.left}px;width:${ps.width + (xr ? 2 : 0)}px" title="${esc(tip)}"><span style="width:${g.pct}%"></span></a>`;
+      }
+      if (ext && inRange(ext)) {
+        const ps = pos(ext), xl = inRange(main) && !ps.cl;
+        h += `<a class="gpbar pover${ps.cl || xl ? " cl" : ""}${ps.cr ? " cr" : ""}" href="#/projekt/${p.id}" style="left:${ps.left - (xl ? 2 : 0)}px;width:${ps.width + (xl ? 2 : 0)}px" title="${esc(tip)}"></a>`;
+      }
     }
     h += `</div></div>`;
     h += rows.map(([t, sp]) => {
-      const ps = pos(sp), one = sp[0] === sp[1];
-      const tip = `${t.title} · ${one ? fmtDate(sp[0]) : fmtDate(sp[0]) + " – " + fmtDate(sp[1])}${t.start_date ? "" : " (nur Frist)"}`;
-      return `<div class="grow"><div class="glbl" data-open="${t.id}"><span class="prio p${t.priority}"></span><span class="gt ${t.status === "done" ? "strike" : ""}">${esc(t.title)}</span>${mob ? "" : avatars(st.assigneesOf(t.id))}</div>
-        <div class="gtrack"><div class="gbar ${barCls(t)}${one ? " one" : ""}${ps.cl ? " cl" : ""}${ps.cr ? " cr" : ""}" data-open="${t.id}" style="left:${ps.left}px;width:${ps.width}px" title="${esc(tip)}">${ps.width > 90 ? `<span>${esc(t.title)}</span>` : ""}</div></div></div>`;
+      const to = taskOver(t);
+      if (to) overCnt++;
+      // Überfällig: Balken bis zur Frist wie bisher, danach rot gestreifte Verlängerung bis heute
+      const main = to ? taskSpan(t) : sp, ext = to ? [nextDay(t.due_date), today] : null;
+      const one = main[0] === main[1];
+      const tip = `${t.title} · ${one ? fmtDate(main[0]) : fmtDate(main[0]) + " – " + fmtDate(main[1])}${t.start_date ? "" : " (nur Frist)"}${to ? " · " + overTxt(to) : ""}`;
+      let bars = "";
+      const xr = ext && inRange(ext);
+      if (inRange(main)) {
+        const ps = pos(main);
+        bars += `<div class="gbar ${barCls(t)}${one ? " one" : ""}${ps.cl ? " cl" : ""}${ps.cr || xr ? " cr" : ""}" data-open="${t.id}" style="left:${ps.left}px;width:${ps.width + (xr ? 2 : 0)}px" title="${esc(tip)}">${ps.width > 90 ? `<span>${esc(t.title)}</span>` : ""}</div>`;
+      }
+      if (xr) {
+        const ps = pos(ext), xl = inRange(main) && !ps.cl;
+        bars += `<div class="gbar gext${ps.cl || xl ? " cl" : ""}${ps.cr ? " cr" : ""}" data-open="${t.id}" style="left:${ps.left - (xl ? 2 : 0)}px;width:${ps.width + (xl ? 2 : 0)}px" title="${esc(tip)}"><span>${ps.width > 140 ? esc(overTxt(to)) : ps.width > 34 ? "+" + to : ""}</span></div>`;
+      }
+      return `<div class="grow${to ? " gover" : ""}"><div class="glbl" data-open="${t.id}"><span class="prio p${t.priority}"></span><span class="gt ${t.status === "done" ? "strike" : ""}">${esc(t.title)}</span>${to ? `<span class="gotag" title="${esc(overTxt(to))}">+${to} T.</span>` : ""}${mob ? "" : avatars(st.assigneesOf(t.id))}</div>
+        <div class="gtrack">${bars}</div></div>`;
     }).join("");
     return h;
   }).join("");
@@ -898,13 +943,14 @@ function vCalendar() {
         <div class="gfil">${sel("cp", [["", "Alle Projekte"], ["allgemein", "Allgemein"], ...st.activeProjects().map((u) => [u.id, u.name])], calF.proj)}
           <label class="check" style="font-size:13px"><input type="checkbox" id="cd" ${calF.done ? "checked" : ""}>Erledigte zeigen</label></div>
       </div>
+      ${overCnt ? `<div class="card note gonote">${i("alert")}<div class="tx"><b>${overCnt} ${overCnt === 1 ? "Eintrag ist" : "Einträge sind"} überfällig.</b> Sie laufen automatisch bis heute weiter (rot gestreift), bis sie erledigt bzw. archiviert sind oder eine neue Frist bekommen.</div></div>` : ""}
       <div class="card gantt" style="--dw:${dw}px;--lw:${lw}px">
         ${groups.length ? `<div class="gscroll" id="gs"><div class="gtable" style="width:${lw + W}px">
           <div class="grow ghead"><div class="glbl">Aufgabe</div><div class="gtrack"><div class="gms">${months}</div><div class="gds">${days}</div></div></div>
           <div class="gbody"><div class="gbg" style="left:${lw}px;width:${W}px">${bg}</div>${rowsHtml}</div>
         </div></div>` : `<div class="empty">Im gewählten Zeitraum stehen keine Aufgaben mit Frist.</div>`}
       </div>
-      <div class="glegend muted"><span><i class="gbar lg"></i>offen</span><span><i class="gbar lg over"></i>überfällig</span><span><i class="gbar lg rev"></i>zur Prüfung</span><span><i class="gbar lg done"></i>erledigt</span><span><i class="gpbar lg"><span style="width:60%"></span></i>Projekt (Fortschritt)</span></div>
+      <div class="glegend muted"><span><i class="gbar lg"></i>offen</span><span><i class="gbar lg over"></i>überfällig</span><span><i class="gbar lg gext"></i>verlängert bis heute</span><span><i class="gbar lg rev"></i>zur Prüfung</span><span><i class="gbar lg done"></i>erledigt</span><span><i class="gpbar lg"><span style="width:60%"></span></i>Projekt (Fortschritt)</span><span><i class="gpbar lg pover"></i>Projekt überfällig</span></div>
       <p class="muted" style="font-size:13px;margin:8px 2px 0">Balken laufen vom Beginn bis zur Frist. Aufgaben ohne Beginn erscheinen als kurzer Balken am Tag der Frist – den Beginn trägst du beim Bearbeiten der Aufgabe ein.${S.hasStart ? "" : " <b>Hinweis:</b> Das Feld „Beginn“ ist verfügbar, sobald ein Admin 05_prioritaet_kalender.sql in Supabase ausgeführt hat."}
         ${noDate ? `<br>${noDate} ${noDate === 1 ? "Aufgabe hat" : "Aufgaben haben"} weder Beginn noch Frist und ${noDate === 1 ? "erscheint" : "erscheinen"} nicht im Kalender – siehe <a href="#/aufgaben/offen">Aufgaben</a>.` : ""}</p>`,
     after(r) {

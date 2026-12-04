@@ -5,6 +5,11 @@
 // was sie jetzt tun können, nicht was technisch geändert wurde.
 // Fassungen ohne sichtbare Änderung bekommen keinen Eintrag.
 export const NEUERUNGEN = [
+  { fassung: "1.0.34", datum: "04.12.2026", punkte: [
+    "Überfällige Aufgaben und Projekte verschwinden nicht mehr aus dem Kalender: Ihr Balken läuft automatisch bis heute weiter – der Teil nach der Frist ist rot gestreift, in der Zeile steht, seit wie vielen Tagen sie überfällig sind.",
+    "Oben im Kalender steht, wie viele Einträge überfällig sind. Erst wenn die Aufgabe erledigt bzw. das Projekt archiviert ist oder eine neue Frist bekommt, endet die Verlängerung.",
+    "Projekte mit verstrichenem Enddatum sind jetzt auch in der Projektliste, auf der Übersicht und auf der Projektseite rot als „überfällig seit … Tagen“ markiert.",
+  ] },
   { fassung: "1.0.33", datum: "16.11.2026", punkte: [
     "Listen lassen sich jetzt sortieren: Über „Sortieren nach“ wählst du Frist, Priorität, Projekt, Titel (A–Z), zuletzt angelegt oder zuletzt erledigt – bei Aufgaben, in jedem Projekt, unter „Zur Prüfung“ und im Archiv.",
     "Auch die Projekte lassen sich sortieren: nach Enddatum, Name, Fortschritt, meisten offenen Aufgaben oder zuletzt angelegt.",
